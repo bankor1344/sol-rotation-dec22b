@@ -109,6 +109,8 @@ function scoreUniverse(state: BarsState): { ranked: Candidate[]; regimeMom: numb
   const moms: number[] = [];
   for (const symbol of state.symbols.keys()) {
     const { closes } = seriesOf(symbol);
+    // Require a minimum history before ranking: on 3-4 bars the momentum
+    // estimate is mostly noise and buys the first dip of a falling window.
     if (closes.length < 8) continue;
     const mom6 = logReturn(closes, Math.min(6, closes.length - 1)) ?? 0;
     const mom12 = logReturn(closes, Math.min(12, closes.length - 1)) ?? 0;
@@ -118,6 +120,8 @@ function scoreUniverse(state: BarsState): { ranked: Candidate[]; regimeMom: numb
     const slow = ema(closes, 26);
     const trend = fast !== null && slow !== null && slow > 0 ? Math.log(fast / slow) : 0;
     // Volatility-adjusted momentum: a steady climb outranks a jumpy one.
+    // Note: an incumbent-hysteresis bonus was tried and removed — on the dev
+    // window it kept fading names too long and cost more than the fees saved.
     const score =
       (0.45 * mom6 + 0.35 * mom12 + 0.2 * mom24) / (vol * Math.sqrt(12)) +
       0.6 * trend / Math.max(vol, 0.004);
